@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataAgent - AI Data Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0a0a0f;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER */
+        .header {
+            background: #12121a;
+            border-bottom: 1px solid #2a2a3e;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #00e5ff;
+        }
+        .logo span { color: #e2e8f0; }
+        .reset-btn {
+            background: transparent;
+            border: 1px solid #2a2a3e;
+            color: #64748b;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .reset-btn:hover {
+            border-color: #00e5ff;
+            color: #00e5ff;
+        }
+
+        /* MAIN LAYOUT */
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 240px;
+            background: #12121a;
+            border-right: 1px solid #2a2a3e;
+            padding: 16px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .sidebar h4 {
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+        .quick-btn {
+            width: 100%;
+            padding: 8px 12px;
+            background: #1a1a26;
+            border: 1px solid #2a2a3e;
+            border-radius: 6px;
+            color: #94a3b8;
+            font-size: 11px;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 6px;
+            transition: all 0.2s;
+        }
+        .quick-btn:hover {
+            border-color: #00e5ff;
+            color: #00e5ff;
+        }
+
+        /* CHAT AREA */
+        .chat-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .messages::-webkit-scrollbar { width: 4px; }
+        .messages::-webkit-scrollbar-thumb {
+            background: #2a2a3e;
+            border-radius: 2px;
+        }
+
+        /* WELCOME */
+        .welcome {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .welcome h2 {
+            font-size: 28px;
+            color: #00e5ff;
+            margin-bottom: 10px;
+        }
+        .welcome p {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* MESSAGES */
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeUp 0.3s ease;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+        }
+        .message.user { flex-direction: row-reverse; }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .avatar.agent { background: linear-gradient(135deg, #00e5ff, #7c3aed); }
+        .avatar.user { background: #1e1b4b; border: 1px solid #7c3aed; }
+
+        .bubble {
+            max-width: 70%;
+            background: #12121a;
+            border: 1px solid #2a2a3e;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+        .message.user .bubble {
+            background: #1e1b4b;
+            border-color: #7c3aed;
+        }
+
+        /* TOOL INDICATOR */
+        .tool-badge {
+            display: inline-block;
+            background: rgba(16,185,129,0.1);
+            border: 1px solid rgba(16,185,129,0.3);
+            color: #10b981;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 4px 2px;
+            font-family: monospace;
+        }
+
+        /* SQL BLOCK */
+        .sql-block {
+            background: #0d1117;
+            border: 1px solid #2a2a3e;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #58a6ff;
+            margin: 8px 0;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+
+        /* DATA TABLE */
+        .table-wrap {
+            overflow-x: auto;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #2a2a3e;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            font-family: monospace;
+        }
+        .data-table th {
+            background: rgba(0,229,255,0.1);
+            color: #00e5ff;
+            padding: 6px 12px;
+            text-align: left;
+            border-bottom: 1px solid #2a2a3e;
+        }
+        .data-table td {
+            padding: 5px 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: #e2e8f0;
+        }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+        /* CHART */
+        .chart-container {
+            background: #1a1a26;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 10px 0;
+        }
+        .chart-title {
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* FLOWCHART */
+        .flowchart-wrap {
+            background: #1a1a26;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        /* TYPING */
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 4px 0;
+        }
+        .typing-dots span {
+            width: 6px; height: 6px;
+            background: #00e5ff;
+            border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0%,80%,100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1.2); opacity: 1; }
+        }
+
+        /* INPUT */
+        .input-area {
+            padding: 16px 24px;
+            border-top: 1px solid #2a2a3e;
+            background: #12121a;
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        textarea {
+            flex: 1;
+            background: #1a1a26;
+            border: 1px solid #2a2a3e;
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            min-height: 42px;
+            max-height: 120px;
+            line-height: 1.5;
+            transition: border-color 0.2s;
+        }
+        textarea:focus { border-color: #00e5ff; }
+        textarea::placeholder { color: #64748b; }
+
+        .send-btn {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, #00e5ff, #7c3aed);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.15s;
+            flex-shrink: 0;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+        .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .hint {
+            font-size: 10px;
+            color: #64748b;
+            text-align: center;
+            margin-top: 6px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo">Data<span>Agent</span> ⚡</div>
+    <button class="reset-btn" onclick="resetChat()">🔄 New Chat</button>
+</div>
+
+<div class="main">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h4>Quick Queries</h4>
+        <button class="quick-btn" onclick="sendQuick('Show me top 5 products by revenue')">📊 Top Products</button>
+        <button class="quick-btn" onclick="sendQuick('Show monthly sales trend for 2024')">📈 Sales Trend</button>
+        <button class="quick-btn" onclick="sendQuick('Draw the ER diagram for this database')">🗺️ ER Diagram</button>
+        <button class="quick-btn" onclick="sendQuick('Show revenue by product category as pie chart')">🥧 Category Pie</button>
+        <button class="quick-btn" onclick="sendQuick('Create a flowchart of how orders flow through the system')">⚙️ Order Flow</button>
+        <button class="quick-btn" onclick="sendQuick('Which customers spent the most?')">👥 Top Customers</button>
+        <button class="quick-btn" onclick="sendQuick('Show low stock products')">📦 Low Stock</button>
+        <button class="quick-btn" onclick="sendQuick('How many orders were delivered vs pending?')">✅ Order Status</button>
+    </div>
+
+    <!-- CHAT -->
+    <div class="chat-wrap">
+        <div class="messages" id="messages">
+            <div class="welcome">
+                <h2>⚡ DataAgent</h2>
+                <p>Ask anything about your data in plain English.<br>
+                I'll query the database, visualize results, and explain insights.</p>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-row">
+                <textarea id="userInput"
+                    placeholder="Ask anything about your data..."
+                    onkeydown="handleKey(event)"
+                    oninput="autoResize(this)"
+                    rows="1"></textarea>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">▶</button>
+            </div>
+            <div class="hint">Powered by Llama 3 via Groq · Tools: get_schema · execute_query · generate_chart · generate_flowchart · explain_data</div>
+        </div>
+    </div>
+</div>
+
+<script>
+let chartCount = 0;
+const chartColors = ['#00e5ff','#7c3aed','#10b981','#f59e0b','#ef4444','#3b82f6'];
+
+// ─────────────────────────────
+// SEND MESSAGE
+// ─────────────────────────────
+async function sendMessage() {
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    // Show user message
+    appendMessage('user', text);
+    input.value = '';
+    autoResize(input);
+
+    // Show typing indicator
+    showTyping();
+    document.getElementById('sendBtn').disabled = true;
+
+    try {
+        // Send to Flask backend
+        const response = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text })
+        });
+
+        const data = await response.json();
+        removeTyping();
+
+        if (data.error) {
+            appendMessage('agent', '❌ Error: ' + data.error);
+        } else {
+            // Render tool results (charts, tables, diagrams)
+            renderToolResults(data.tool_results || []);
+            // Show final AI response text
+            appendMessage('agent', data.response);
+        }
+
+    } catch (err) {
+        removeTyping();
+        appendMessage('agent', '❌ Connection error. Is the server running?');
+    }
+
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('userInput').focus();
+}
+
+// ─────────────────────────────
+// RENDER TOOL RESULTS
+// ─────────────────────────────
+function renderToolResults(toolResults) {
+    toolResults.forEach(tr => {
+        const result = tr.result;
+        const toolName = tr.tool_name;
+
+        // Show tool badge
+        const badgeDiv = document.createElement('div');
+        badgeDiv.className = 'message agent';
+        badgeDiv.innerHTML = `
+            <div class="avatar agent">⚡</div>
+            <div class="bubble">
+                <span class="tool-badge">⚙ ${toolName}</span>
+                ${renderToolContent(toolName, result)}
+            </div>`;
+        document.getElementById('messages').appendChild(badgeDiv);
+    });
+
+    scrollToBottom();
+}
+
+function renderToolContent(toolName, result) {
+    if (!result.success) {
+        return `<div style="color:#ef4444;font-size:12px">Error: ${result.error}</div>`;
+    }
+
+    // Show SQL query
+    if (toolName === 'execute_query') {
+        let html = `<div class="sql-block">${result.sql}</div>`;
+        if (result.rows && result.rows.length > 0) {
+            html += renderTable(result.rows);
+        }
+        return html;
+    }
+
+    // Render chart
+    if (toolName === 'generate_chart') {
+        return renderChart(result.chart_config);
+    }
+
+    // Render flowchart
+    if (toolName === 'generate_flowchart') {
+        return renderFlowchart(result.diagram_config);
+    }
+
+    // Schema display
+    if (toolName === 'get_schema') {
+        return `<div style="color:#10b981;font-size:11px;font-family:monospace">
+            Schema loaded: ${Object.keys(result.schema.tables || result.schema).join(', ')}
+        </div>`;
+    }
+
+    return '';
+}
+
+// ─────────────────────────────
+// RENDER TABLE
+// ─────────────────────────────
+function renderTable(rows) {
+    if (!rows || rows.length === 0) return '';
+    const keys = Object.keys(rows[0]);
+    let html = '<div class="table-wrap"><table class="data-table"><thead><tr>';
+    keys.forEach(k => html += `<th>${k}</th>`);
+    html += '</tr></thead><tbody>';
+    rows.forEach(row => {
+        html += '<tr>';
+        keys.forEach(k => html += `<td>${row[k] ?? '—'}</td>`);
+        html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+}
+
+// ─────────────────────────────
+// RENDER CHART
+// ─────────────────────────────
+function renderChart(config) {
+    chartCount++;
+    const id = 'chart_' + chartCount;
+    
+    setTimeout(() => {
+        const ctx = document.getElementById(id)?.getContext('2d');
+        if (!ctx) return;
+
+        new Chart(ctx, {
+            type: config.type,
+            data: {
+                labels: config.labels,
+                datasets: config.datasets
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: '#94a3b8', font: { size: 11 } }
+                    }
+                },
+                scales: config.type === 'pie' ? {} : {
+                    x: {
+                        ticks: { color: '#64748b', font: { size: 10 } },
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    },
+                    y: {
+                        ticks: { color: '#64748b', font: { size: 10 } },
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    }
+                }
+            }
+        });
+    }, 100);
+
+    return `<div class="chart-container">
+        <div class="chart-title">📊 ${config.title}</div>
+        <canvas id="${id}" height="200"></canvas>
+    </div>`;
+}
+
+// ─────────────────────────────
+// RENDER FLOWCHART (SVG)
+// ─────────────────────────────
+function renderFlowchart(config) {
+    let svg = '';
+
+    if (config.type === 'er_diagram') {
+        svg = buildERDiagram(config);
+    } else {
+        svg = buildProcessFlow(config);
+    }
+
+    return `<div class="flowchart-wrap">${svg}</div>`;
+}
+
+function buildERDiagram(config) {
+    const elements = config.elements || [];
+    const connections = config.connections || [];
+    const W = 560, H = 380;
+    const positions = {};
+
+    // Auto layout in circle
+    elements.forEach((el, i) => {
+        const angle = (i / elements.length) * 2 * Math.PI - Math.PI / 2;
+        positions[el.id] = {
+            x: W / 2 + 140 * Math.cos(angle),
+            y: H / 2 + 120 * Math.sin(angle)
+        };
+    });
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+    <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#00e5ff" opacity="0.6"/>
+        </marker>
+    </defs>`;
+
+    // Draw lines
+    connections.forEach(c => {
+        const f = positions[c.from], t = positions[c.to];
+        if (!f || !t) return;
+        svg += `<line x1="${f.x}" y1="${f.y}" x2="${t.x}" y2="${t.y}"
+            stroke="#00e5ff" stroke-width="1.5" opacity="0.3" marker-end="url(#arr)"/>`;
+        if (c.label) {
+            svg += `<text x="${(f.x+t.x)/2}" y="${(f.y+t.y)/2 - 4}"
+                text-anchor="middle" font-size="8" fill="#64748b" font-family="monospace">${c.label}</text>`;
+        }
+    });
+
+    // Draw entity boxes
+    elements.forEach(el => {
+        const { x, y } = positions[el.id];
+        const w = 110, h = el.fields ? 24 + el.fields.length * 14 : 32;
+        svg += `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6"
+            fill="#1a1a26" stroke="#2a2a3e" stroke-width="1.5"/>`;
+        svg += `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="20" rx="6"
+            fill="rgba(0,229,255,0.1)" stroke="none"/>`;
+        svg += `<text x="${x}" y="${y-h/2+14}" text-anchor="middle"
+            font-size="10" font-weight="700" fill="#00e5ff" font-family="monospace">${el.label}</text>`;
+        (el.fields || []).forEach((f, fi) => {
+            svg += `<text x="${x-w/2+8}" y="${y-h/2+28+fi*14}"
+                font-size="8" fill="#94a3b8" font-family="monospace">${f}</text>`;
+        });
+    });
+
+    svg += `<text x="${W/2}" y="20" text-anchor="middle" font-size="12"
+        fill="#64748b" font-family="Segoe UI" font-weight="600">${config.title}</text>`;
+    svg += '</svg>';
+    return svg;
+}
+
+function buildProcessFlow(config) {
+    const elements = config.elements || [];
+    const connections = config.connections || [];
+    const W = 560, nodeW = 120, nodeH = 38, gapX = 150, gapY = 70;
+    const positions = {};
+
+    elements.forEach((el, i) => {
+        positions[el.id] = {
+            x: 30 + (i % 3) * gapX,
+            y: 40 + Math.floor(i / 3) * gapY
+        };
+    });
+
+    const H = Math.max(200, 40 + Math.ceil(elements.length / 3) * gapY + 60);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+    <defs>
+        <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#10b981"/>
+        </marker>
+    </defs>`;
+
+    connections.forEach(c => {
+        const f = positions[c.from], t = positions[c.to];
+        if (!f || !t) return;
+        const fx = f.x + nodeW / 2, fy = f.y + nodeH / 2;
+        const tx = t.x + nodeW / 2, ty = t.y + nodeH / 2;
+        svg += `<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}"
+            stroke="#10b981" stroke-width="1.5" opacity="0.5"
+            marker-end="url(#arr2)" stroke-dasharray="4,3"/>`;
+    });
+
+    elements.forEach(el => {
+        const { x, y } = positions[el.id];
+        const isStart = el.type === 'start';
+        const isEnd = el.type === 'end';
+        const color = isStart ? '#10b981' : isEnd ? '#ef4444' : '#00e5ff';
+        const bg = isStart ? 'rgba(16,185,129,0.15)' : isEnd ? 'rgba(239,68,68,0.15)' : '#1a1a26';
+
+        svg += `<rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="${isStart||isEnd?19:6}"
+            fill="${bg}" stroke="${color}" stroke-width="1.5"/>`;
+        svg += `<text x="${x+nodeW/2}" y="${y+nodeH/2+4}" text-anchor="middle"
+            font-size="9" fill="${color}" font-family="monospace" font-weight="600">${el.label}</text>`;
+    });
+
+    svg += `<text x="${W/2}" y="16" text-anchor="middle" font-size="11"
+        fill="#64748b" font-family="Segoe UI" font-weight="600">${config.title}</text>`;
+    svg += '</svg>';
+    return svg;
+}
+
+// ─────────────────────────────
+// UI HELPERS
+// ─────────────────────────────
+function appendMessage(role, content) {
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+    div.innerHTML = `
+        <div class="avatar ${role}">${role === 'user' ? '👤' : '⚡'}</div>
+        <div class="bubble">${content.replace(/\n/g, '<br>')}</div>`;
+    msgs.appendChild(div);
+    scrollToBottom();
+}
+
+function showTyping() {
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'message agent';
+    div.id = 'typing';
+    div.innerHTML = `
+        <div class="avatar agent">⚡</div>
+        <div class="bubble">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>`;
+    msgs.appendChild(div);
+    scrollToBottom();
+}
+
+function removeTyping() {
+    document.getElementById('typing')?.remove();
+}
+
+function scrollToBottom() {
+    const msgs = document.getElementById('messages');
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+}
+
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function sendQuick(text) {
+    document.getElementById('userInput').value = text;
+    sendMessage();
+}
+
+async function resetChat() {
+    await fetch('/reset', { method: 'POST' });
+    document.getElementById('messages').innerHTML = `
+        <div class="welcome">
+            <h2>⚡ DataAgent</h2>
+            <p>Ask anything about your data in plain English.</p>
+        </div>`;
+}
+</script>
+</body>
+</html>
