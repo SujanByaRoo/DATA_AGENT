@@ -14,7 +14,7 @@ load_dotenv()
 app = Flask(__name__)
 
 # Create Groq client using your API key
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+client = Groq(api_key="YOUR_GROQ_API_KEY_HERE")
 
 # This is the AI's personality and instructions
 SYSTEM_PROMPT = """You are DataAgent, an expert AI data analyst for an e-commerce company.
